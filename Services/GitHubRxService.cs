@@ -18,8 +18,10 @@ public class GitHubRxService : IDisposable
     private readonly ILogger _logger;
     private readonly TimeSpan _pollingInterval;
 
-    
-    private readonly IScheduler _scheduler = TaskPoolScheduler.Default;
+
+    private readonly System.Reactive.Concurrency.IScheduler _scheduler =
+    System.Reactive.Concurrency.TaskPoolScheduler.Default;
+
 
     private readonly ConcurrentDictionary<IssueKey, byte> _tracked = new();
     private IDisposable? _intervalSubscription;

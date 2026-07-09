@@ -7,12 +7,12 @@ using GitHubIssueSentiment.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.UseUrls("http://localhost:5000");
-builder.Logging.AddFilter("Microsoft", LogLevel.Warning); 
+builder.Logging.AddFilter("Microsoft", LogLevel.Warning); // manje "buke" od ASP.NET-a u konzoli
 
 var app = builder.Build();
 var logger = app.Logger;
 
-// 1) Ucitavanje GitHub tokena iz .env, podize rate limit sa 60 na 5000 zahteva/h
+// 1) Ucitavanje GitHub tokena iz .env (opciono; podize rate limit sa 60 na 5000 zahteva/h)
 DotNetEnv.Env.TraversePath().Load();
 var token = Environment.GetEnvironmentVariable("GITHUB_TOKEN");
 logger.LogInformation(string.IsNullOrWhiteSpace(token)
@@ -38,7 +38,7 @@ var client = new GitHubClient(token);
 var rx = new GitHubRxService(coordinator, client, logger, TimeSpan.FromSeconds(30));
 rx.Start();
 
-// 4) Web server prevodi HTTP zahteve u poruke aktorima i vraca njihov rezultat
+// 4) Web server -> prevodi HTTP zahteve u poruke aktorima i vraca njihov rezultat
 app.MapGet("/", () => Results.Content(HtmlHelp(), "text/html; charset=utf-8"));
 
 app.MapGet("/analyze", async (string owner, string repo, int issue) =>
@@ -56,7 +56,15 @@ app.MapGet("/analyze", async (string owner, string repo, int issue) =>
         logger.LogInformation("Zahtev uspesno obradjen: {Count} komentara, ukupni sentiment = {Label}",
             report.CommentCount, report.OverallLabel);
 
-        return Results.Json(report);
+        // Lepo formatiran (uvucen) JSON kao odgovor
+        var json = System.Text.Json.JsonSerializer.Serialize(report,
+            new System.Text.Json.JsonSerializerOptions
+            {
+                WriteIndented = true,
+                Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+            });
+
+        return Results.Content(json, "application/json; charset=utf-8");
     }
     catch (Exception ex)
     {
@@ -75,11 +83,11 @@ static string HtmlHelp() => """
 <h2>GitHub Issue Sentiment (Rx.NET + Akka.NET)</h2>
 <p>Unesi podatke o projektu i Issue-u:</p>
 <form action="/analyze" method="get">
-  <p>Owner: <input name="owner" value="dotnet"></p>
-  <p>Repo:&nbsp; <input name="repo" value="runtime"></p>
-  <p>Issue #: <input name="issue" value="1"></p>
+  <p>Owner: <input name="owner" value="ollama"></p>
+  <p>Repo:&nbsp; <input name="repo" value="ollama"></p>
+  <p>Issue #: <input name="issue" value="17065"></p>
   <button type="submit">Analiziraj</button>
 </form>
-<p>Ili direktno preko URL-a: <code>/analyze?owner=dotnet&repo=runtime&issue=1</code></p>
+<p>Ili direktno preko URL-a: <code>/analyze?owner=ollama&repo=ollama&issue=17065</code></p>
 </body></html>
 """;

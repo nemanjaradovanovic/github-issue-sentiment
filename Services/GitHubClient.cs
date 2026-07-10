@@ -4,7 +4,6 @@ using Newtonsoft.Json.Linq;
 
 namespace GitHubIssueSentiment.Services;
 
-//omotac oko GitHub REST API-ja 
 public class GitHubClient
 {
     private readonly HttpClient _http = new();

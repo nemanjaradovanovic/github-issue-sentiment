@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Reactive.Concurrency;
 using System.Reactive.Linq;
 using System.Reactive.Threading.Tasks;
@@ -51,8 +51,7 @@ public class GitHubRxService : IDisposable
         if (added) _logger.LogInformation("Nova pracena Issue: {Key}", key);
         return added;
     }
-
-   
+    
     public Task FetchOnceAsync(IssueKey key)
     {
         return BuildCommentStream(key)
@@ -71,22 +70,37 @@ public class GitHubRxService : IDisposable
         }
     }
 
- 
     private IObservable<CommentInfo> BuildCommentStream(IssueKey key)
     {
         return Observable
-            .FromAsync(() => _client.GetIssueCommentsAsync(key))   // IObservable<JArray>
-            .SubscribeOn(_scheduler)                               // izvrsavanje na Rx scheduler-u
-            .SelectMany(arr => (IEnumerable<JToken>)arr)           // JArray -> pojedinacni komentari
-            .Select(Map)                                           // mapiranje sirovog JSON-a u CommentInfo
-            .Where(c => !string.IsNullOrWhiteSpace(c.Body));       // filtriranje praznih komentara
+            .FromAsync(() => _client.GetIssueCommentsAsync(key))   
+            .SubscribeOn(_scheduler)                              
+            .SelectMany(arr => (IEnumerable<JToken>)arr)          
+            .Select(Map)                                           
+            .Where(c => !string.IsNullOrWhiteSpace(c.Body));       
     }
-
+    
     private static CommentInfo Map(JToken t) => new(
         (long)t["id"]!,
         (string?)t["user"]?["login"] ?? "unknown",
         (string?)t["body"] ?? string.Empty,
         (DateTime?)t["created_at"] ?? DateTime.UtcNow);
-
+    /*
+     Ovom funkcijom se pretvara sirovi komentar iz JSON-a u uredan CommentInfo tako što se izvuku tačno
+    ona 4 podatka koja su potrebna. 
+    static je jer joj nije potrebno ništa iz GitHubRxService objekta, sve što joj je potrebno stiže kao ulaz
+    JToken t, i sve što radi je vraćanje rezultata.
+    Izvlači se id komentara. "!" znači da sam siguran da id uvek postoji.
+    Izvlači se Autor komentara, što je malčice komplikovanije zato što komentar ima polje user, a unutar njega
+    polje login (korisničko ime). Zato se uzme objekat user, pa onda iz njega se uzme login. Znak pitanja 
+    pre login kaže "bezbedno zaviruj", ako user slučajno ne postoji nemoj da pukneš nego samo vrati "ništa".
+    ?? "unknown" znači ako je levo prazno, uzmi desno, znači ako autor nije dostupan onda umesto praznine
+    upiše se unknown.
+    Slična priča za komentar
+     */
     public void Dispose() => _intervalSubscription?.Dispose();
+
+    /*
+     Ovom linijom se zaustavlja tajmer.
+     */
 }

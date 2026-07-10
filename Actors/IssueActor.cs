@@ -65,7 +65,15 @@ public class IssueActor : UntypedActor
         int pos = list.Count(c => c.Label == "Positive");
         int neg = list.Count(c => c.Label == "Negative");
         int neu = list.Count(c => c.Label == "Neutral");
-        double avg = list.Count > 0 ? list.Average(c => c.Compound) : 0.0;
+        double avg;
+        if (list.Count > 0)
+        {
+            avg = list.Average(c => c.Compound);
+        }
+        else
+        {
+            avg = 0.0;
+        }
 
         return new IssueReport(
             _owner, _repo, _number,
@@ -73,8 +81,15 @@ public class IssueActor : UntypedActor
             pos, neu, neg, Label(avg), list);
     }
 
-    private static string Label(double compound) =>
-        compound >= 0.05 ? "Positive" : compound <= -0.05 ? "Negative" : "Neutral";
+    private static string Label(double compound)
+    {
+        if (compound >= 0.05)
+            return "Positive";
+        else if (compound <= -0.05)
+            return "Negative";
+        else
+            return "Neutral";
+    }
 
     public static Props Props(string owner, string repo, int number) =>
         Akka.Actor.Props.Create(() => new IssueActor(owner, repo, number));

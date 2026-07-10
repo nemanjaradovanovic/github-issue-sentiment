@@ -42,8 +42,21 @@ public class CoordinatorActor : UntypedActor
 
     private static string Sanitize(string s)
     {
-        var chars = s.Select(c => char.IsLetterOrDigit(c) || c == '-' ? c : '_').ToArray();
-        return new string(chars);
+        var result = new System.Text.StringBuilder();
+
+        foreach (char c in s)
+        {
+            if (char.IsLetterOrDigit(c) || c == '-')
+            {
+                result.Append(c);
+            }
+            else
+            {
+                result.Append('_');
+            }
+        }
+
+        return result.ToString();
     }
 
     public static Props Props() => Akka.Actor.Props.Create(() => new CoordinatorActor());
